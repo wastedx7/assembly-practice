@@ -1,0 +1,83 @@
+.MODEL SMALL
+.STACK 100H
+
+.DATA
+    N      DW 10
+    FIBARR DW 20 DUP(0)
+
+    MSG DB 13,10,'FIB = $'
+    SPACE DB ' $'
+
+.CODE
+MAIN PROC
+    MOV AX, @DATA
+    MOV DS, AX
+
+    MOV SI, OFFSET FIBARR
+    MOV WORD PTR [SI], 2
+    MOV WORD PTR [SI+2], 3
+
+    MOV CX, N
+    SUB CX, 2
+    ADD SI, 4
+
+FIB_LOOP:
+    MOV AX, [SI-4]
+    MOV BX, [SI-2]
+    ADD AX, BX
+    MOV [SI], AX
+    ADD SI, 2
+    LOOP FIB_LOOP
+
+    LEA DX, MSG
+    MOV AH, 09H
+    INT 21H
+
+    MOV CX, N
+    MOV SI, OFFSET FIBARR
+
+PRINT_LOOP:
+    MOV AX, [SI]
+    CALL PRINT_NUM
+    LEA DX, SPACE
+    MOV AH, 09H
+    INT 21H
+    ADD SI, 2
+    LOOP PRINT_LOOP
+
+    MOV AH, 4CH
+    INT 21H
+MAIN ENDP
+
+PRINT_NUM PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+
+    MOV BX, 10
+    MOV CX, 0
+
+CONVERT:
+    XOR DX, DX
+    DIV BX
+    PUSH DX
+    INC CX
+    CMP AX, 0
+    JNE CONVERT
+
+PRINT:
+    POP DX
+    ADD DL, '0'
+    MOV AH, 02H
+    INT 21H
+    LOOP PRINT
+
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM ENDP
+
+END MAIN
