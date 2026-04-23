@@ -1,0 +1,116 @@
+.MODEL SMALL
+.STACK 100H
+
+.DATA
+    ARR_ASC  DB 05H, 02H, 08H, 01H, 09H, 03H
+    ARR_DESC DB 05H, 02H, 08H, 01H, 09H, 03H
+    N        EQU 06
+
+    MSG1 DB 13,10,'ASC = $'
+    MSG2 DB 13,10,'DESC = $'
+    SPACE DB ' $'
+
+.CODE
+MAIN PROC
+    MOV AX, @DATA
+    MOV DS, AX
+
+    MOV DX, N - 1
+OUTER_ASC:
+    MOV CX, DX
+    MOV SI, OFFSET ARR_ASC
+INNER_ASC:
+    MOV AL, [SI]
+    CMP AL, [SI+1]
+    JBE NO_SWAP_ASC
+    XCHG AL, [SI+1]
+    MOV [SI], AL
+NO_SWAP_ASC:
+    INC SI
+    LOOP INNER_ASC
+    DEC DX
+    JNZ OUTER_ASC
+
+    MOV DX, N - 1
+OUTER_DESC:
+    MOV CX, DX
+    MOV SI, OFFSET ARR_DESC
+INNER_DESC:
+    MOV AL, [SI]
+    CMP AL, [SI+1]
+    JAE NO_SWAP_DESC
+    XCHG AL, [SI+1]
+    MOV [SI], AL
+NO_SWAP_DESC:
+    INC SI
+    LOOP INNER_DESC
+    DEC DX
+    JNZ OUTER_DESC
+
+    LEA DX, MSG1
+    MOV AH, 09H
+    INT 21H
+
+    MOV CX, N
+    MOV SI, OFFSET ARR_ASC
+PRINT_ASC:
+    MOV AL, [SI]
+    CALL PRINT_NUM
+    LEA DX, SPACE
+    MOV AH, 09H
+    INT 21H
+    INC SI
+    LOOP PRINT_ASC
+
+    LEA DX, MSG2
+    MOV AH, 09H
+    INT 21H
+
+    MOV CX, N
+    MOV SI, OFFSET ARR_DESC
+PRINT_DESC:
+    MOV AL, [SI]
+    CALL PRINT_NUM
+    LEA DX, SPACE
+    MOV AH, 09H
+    INT 21H
+    INC SI
+    LOOP PRINT_DESC
+
+    MOV AH, 4CH
+    INT 21H
+MAIN ENDP
+
+PRINT_NUM PROC
+    PUSH AX
+    PUSH BX
+    PUSH CX
+    PUSH DX
+
+    XOR AH, AH
+    MOV BX, 10
+    MOV CX, 0
+
+CONVERT:
+    XOR DX, DX
+    DIV BX
+    PUSH DX
+    INC CX
+    CMP AX, 0
+    JNE CONVERT
+
+PRINT:
+    POP DX
+    ADD DL, '0'
+    MOV AH, 02H
+    INT 21H
+    LOOP PRINT
+
+    POP DX
+    POP CX
+    POP BX
+    POP AX
+    RET
+PRINT_NUM ENDP
+
+END MAIN
